@@ -156,10 +156,9 @@ function patchSiteWithSnapshots(
     } else {
       next.dashboard.rankings.push(rankingRow);
     }
-    next.dashboard.rankings.sort((a, b) => b.view_count - a.view_count);
-    next.dashboard.rankings = next.dashboard.rankings.slice(0, 20);
   }
 
+  next.dashboard.rankings.sort((a, b) => b.view_count - a.view_count);
   return next;
 }
 

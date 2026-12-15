@@ -152,7 +152,7 @@ def build_dashboard() -> dict[str, Any]:
             "like_rate": like_rate,
             "comment_rate": comment_rate,
         },
-        "rankings": rankings[:20],
+        "rankings": rankings,
         "trend": trend[-48:],
         "daily_new_by_video": daily_new[:15],
         "videos": videos,
