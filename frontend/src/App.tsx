@@ -122,7 +122,6 @@ type VideoListSortOrder = "asc" | "desc";
 
 const DEFAULT_VIDEO_LIST_PAGE_SIZE = 5;
 const MAX_VIDEO_LIST_PAGE_SIZE = 100;
-const RANK_LIST_PAGE_SIZE = 10;
 
 function createdAtTimestamp(createdAt: string): number {
   const t = Date.parse((createdAt || "").replace(" ", "T"));
@@ -247,8 +246,6 @@ export default function App() {
     String(loadVideoListPageSize(DEFAULT_VIDEO_LIST_PAGE_SIZE, MAX_VIDEO_LIST_PAGE_SIZE))
   );
   const [videoListJumpInput, setVideoListJumpInput] = useState("");
-  const [rankListPage, setRankListPage] = useState(1);
-  const [rankListJumpInput, setRankListJumpInput] = useState("");
   const [activePage, setActivePage] = useState<PanelId>(() => pageFromHash());
   const initialAnalyticsDates = loadAnalyticsDateFilter();
   const [analyticsDateFrom, setAnalyticsDateFrom] = useState(initialAnalyticsDates.from);
@@ -1059,38 +1056,6 @@ export default function App() {
       rankSortOrder === "desc" ? b[rankSortBy] - a[rankSortBy] : a[rankSortBy] - b[rankSortBy]
     );
   }, [visibleDashboard, rankSortBy, rankSortOrder]);
-
-  const rankListTotalPages = Math.max(1, Math.ceil(sortedRankings.length / RANK_LIST_PAGE_SIZE));
-
-  const pagedRankings = useMemo(() => {
-    const start = (rankListPage - 1) * RANK_LIST_PAGE_SIZE;
-    return sortedRankings.slice(start, start + RANK_LIST_PAGE_SIZE);
-  }, [sortedRankings, rankListPage]);
-
-  const rankListPageItems = useMemo(
-    () => buildPaginationItems(rankListPage, rankListTotalPages),
-    [rankListPage, rankListTotalPages]
-  );
-
-  useEffect(() => {
-    if (rankListPage > rankListTotalPages) {
-      setRankListPage(rankListTotalPages);
-    }
-  }, [rankListPage, rankListTotalPages]);
-
-  useEffect(() => {
-    setRankListPage(1);
-  }, [rankSortBy, rankSortOrder]);
-
-  const handleRankListJump = () => {
-    const page = Number.parseInt(rankListJumpInput.trim(), 10);
-    if (!Number.isFinite(page) || page < 1 || page > rankListTotalPages) {
-      showToast(`请输入 1–${rankListTotalPages} 之间的页码`);
-      return;
-    }
-    setRankListPage(page);
-    setRankListJumpInput("");
-  };
 
   const openVideoDetail = (videoId: string) => {
     setSelectedId(videoId);
@@ -1969,8 +1934,8 @@ export default function App() {
           </div>
         </div>
         <ul className="rank-list">
-          {pagedRankings.map((r, i) => {
-            const rankIndex = (rankListPage - 1) * RANK_LIST_PAGE_SIZE + i + 1;
+          {sortedRankings.map((r, i) => {
+            const rankIndex = i + 1;
             const rates = engagementRates(r.view_count, r.like_count, r.comment_count);
             return (
               <li key={r.video_id} className="rank-item">
@@ -1991,74 +1956,6 @@ export default function App() {
             );
           })}
         </ul>
-        {sortedRankings.length > 0 && (
-          <div className="video-list-pagination">
-            <span className="video-list-pagination-info">
-              共 {sortedRankings.length} 条 · 第 {rankListPage} / {rankListTotalPages} 页
-            </span>
-            <div className="video-list-pagination-controls">
-              <button
-                type="button"
-                className="btn"
-                disabled={rankListPage <= 1}
-                onClick={() => setRankListPage((page) => Math.max(1, page - 1))}
-              >
-                上一页
-              </button>
-              {rankListTotalPages > 1 && (
-                <div className="video-list-pagination-pages" role="navigation" aria-label="排行榜分页">
-                  {rankListPageItems.map((item, index) =>
-                    item === "ellipsis" ? (
-                      <span key={`rank-ellipsis-${index}`} className="video-list-page-ellipsis">
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={item}
-                        type="button"
-                        className={`btn video-list-page-btn${rankListPage === item ? " active" : ""}`}
-                        onClick={() => setRankListPage(item)}
-                        aria-current={rankListPage === item ? "page" : undefined}
-                      >
-                        {item}
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
-              <button
-                type="button"
-                className="btn"
-                disabled={rankListPage >= rankListTotalPages}
-                onClick={() =>
-                  setRankListPage((page) => Math.min(rankListTotalPages, page + 1))
-                }
-              >
-                下一页
-              </button>
-            </div>
-            {rankListTotalPages > 1 && (
-              <div className="video-list-pagination-jump">
-                <span className="video-list-pagination-jump-label">跳至</span>
-                <input
-                  type="number"
-                  className="video-list-pagination-jump-input"
-                  min={1}
-                  max={rankListTotalPages}
-                  value={rankListJumpInput}
-                  placeholder={String(rankListPage)}
-                  onChange={(e) => setRankListJumpInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleRankListJump()}
-                  aria-label="排行榜跳转页码"
-                />
-                <span className="video-list-pagination-jump-label">页</span>
-                <button type="button" className="btn" onClick={handleRankListJump}>
-                  跳转
-                </button>
-              </div>
-            )}
-          </div>
-        )}
         {!sortedRankings.length && (
           <p className="empty">采集数据后将显示排行</p>
         )}
